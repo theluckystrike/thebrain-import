@@ -1,5 +1,5 @@
-import { PluginSettingTab, type SettingDefinitionItem } from 'obsidian';
-import { sponsorsSettingItems } from './license/github-obsidian';
+import { PluginSettingTab, type SettingDefinitionItem, type Setting } from 'obsidian';
+import { sponsorsSettingItems, proNoticeKind, renderProValueCard } from './license/github-obsidian';
 import { PRO_UI } from './pro';
 import type TheBrainImportPlugin from './main';
 import { helloSettingItems } from './hello/settings';
@@ -28,6 +28,7 @@ export class TheBrainImportSettingTab extends PluginSettingTab {
 
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
+			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'thebrain-import', surface: 'settings', detail: PRO_UI.proSummary }); } },
 			{ name: 'Include tag thoughts as notes', desc: 'Kind 4 thoughts supply tags. Turn this on to create their notes too.', control: { type: 'toggle', key: 'includeTagThoughts', defaultValue: false } },
 			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 		];
