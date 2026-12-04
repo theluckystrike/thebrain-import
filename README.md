@@ -104,7 +104,9 @@ The core features are free. Pro features need a GitHub Sponsors sponsorship of t
 
 [One payment turns on Pro in every NoteMods plugin](https://notemods.com/pro/).
 
-GitHub handles the payment. Sponsor at https://notemods.com/pro/go?p=thebrain-import&s=readme. You need no account for the free features. Pro needs the GitHub account that sponsors.
+GitHub handles the payment. Sponsor [$29 once for lifetime Pro](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690565) or [$9 a month](https://github.com/sponsors/theluckystrike/sponsorships?tier_id=690564&frequency=recurring). You need no account for the free features. Pro needs the GitHub account that sponsors.
+
+Explore free [Obsidian tools](https://notemods.com/tools/) and the [Starter Vault](https://notemods.com/starter-vault/) from NoteMods.
 
 Until you select "Sign in with GitHub" in the settings, TheBrain Import makes no network requests. Sign in uses the GitHub device flow. TheBrain Import sends its public client ID and the scope `read:user` to `https://github.com/login/device/code` and shows you a code. While you enter the code at https://github.com/login/device, it asks `https://github.com/login/oauth/access_token` every few seconds to check the sign-in status. The scope permits profile reads only. GitHub needs this access to show the sponsorship tier. It grants no repository scope and no write access.
 

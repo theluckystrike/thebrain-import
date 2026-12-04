@@ -68,7 +68,12 @@ export function archivePath(path: string): string | null {
 	return path;
 }
 
+function hasFile(files: Record<string, Uint8Array>, path: string): boolean {
+	return Object.prototype.hasOwnProperty.call(files, path);
+}
+
 export function readArchive(bytes: Uint8Array): BrainSource {
+	if (bytes.byteLength === 0) throw new Error('Archive is empty.');
 	if (bytes.byteLength > MAX_INPUT_BYTES) throw new Error('Archive exceeds 50 MB.');
 	let total = 0;
 	let count = 0;
@@ -80,11 +85,11 @@ export function readArchive(bytes: Uint8Array): BrainSource {
 		return !file.name.endsWith('/');
 	} });
 	const get = (name: string): string => {
-		const data = files[name];
+		const data = hasFile(files, name) ? files[name] : undefined;
 		if (!data) throw new Error(`Archive needs ${name} at its root.`);
 		return strFromU8(data);
 	};
-	return { ...readJson(get('thoughts.json'), get('links.json')), attachments: files['attachments.json'] ? records(strFromU8(files['attachments.json']), 'attachments.json') : [], files };
+	return { ...readJson(get('thoughts.json'), get('links.json')), attachments: hasFile(files, 'attachments.json') ? records(strFromU8(files['attachments.json']!), 'attachments.json') : [], files };
 }
 
 /** File stems exclude Markdown link syntax and file system reserved characters. */
@@ -134,10 +139,11 @@ function noteBody(source: BrainSource, id: string, locations: string[]): string 
 	const candidates = [...locations.flatMap((loc) => [`${id}/${loc}`, `${id}/Notes/${loc}`]), `${id}/Notes.md`, `${id}/Notes/notes.md`, `${id}/Notes/Notes.md`, `${id}/Notes/notes.html`];
 	for (const candidate of candidates) {
 		const path = archivePath(candidate);
-		const bytes = path ? source.files[path] : undefined;
+		const bytes = path && hasFile(source.files, path) ? source.files[path] : undefined;
 		if (!bytes) continue;
-		const value = strFromU8(bytes).replace(/^\uFEFF/, '');
-		return /\.html?$/i.test(candidate) ? htmlNoteBody(value) : value;
+		const raw = strFromU8(bytes).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
+		const value = /\.html?$/i.test(candidate) ? htmlNoteBody(raw) : raw;
+		if (value.trim()) return value;
 	}
 	return '';
 }

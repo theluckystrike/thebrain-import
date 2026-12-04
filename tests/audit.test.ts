@@ -17,6 +17,15 @@ describe('audit note bodies', () => {
 		expect(plan.bodyCount).toBe(0);
 		expect(noteMarkdown(plan, 'a', 'F', true, [])).not.toContain('## Notes');
 	});
+	it('guards unknown thought IDs, missing relation targets, and CRLF headings in noteMarkdown', () => {
+		const source = readJson(JSON.stringify([{ Id: 'a', Name: 'Line1\r\nLine2' }]), '[]');
+		const plan = makePlan(source);
+		plan.notes[0]!.children.push('missing-id');
+		const md = noteMarkdown(plan, 'a', 'F', false, []);
+		expect(md).toContain('# Line1 Line2\n');
+		expect(md).not.toContain('undefined');
+		expect(() => noteMarkdown(plan, 'unknown', 'F', false, [])).toThrow('Unknown thought ID');
+	});
 });
 
 describe('audit import dialog', () => {
@@ -32,5 +41,15 @@ describe('audit import dialog', () => {
 		release();
 		await reading;
 		expect((modal as unknown as { source: unknown }).source).toBeUndefined();
+	});
+	it('ignores empty file selection and clears plugin state on unload', async () => {
+		const app = App.createConfigured__({ files: {} });
+		const plugin = new TheBrainImportPlugin(app as never, manifest as never);
+		const initial = readJson(JSON.stringify([{ Id: 'a', Name: 'Alpha' }]), '[]');
+		const modal = plugin.openImport(initial);
+		await modal.selectFiles([]);
+		expect((modal as unknown as { source: unknown }).source).toBe(initial);
+		plugin.onunload();
+		expect(plugin.pro).toBeNull();
 	});
 });

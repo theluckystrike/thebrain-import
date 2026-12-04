@@ -27,11 +27,12 @@ export default class TheBrainImportPlugin extends Plugin {
 		this.register(pro.onChange(() => tab.update()));
 		this.addCommand({ id: 'import', name: 'Import thoughts and links', callback: () => this.openImport() });
 		this.app.workspace.onLayoutReady(() => {
+			if (this.pro !== pro) return;
 			void pro.refresh();
 			this.registerInterval(window.setInterval(() => void pro.refresh(), 6 * 60 * 60 * 1000));
 		});
 	}
-	onunload(): void { this.modal?.close(); resetPro(); }
+	onunload(): void { this.modal?.close(); this.modal = null; this.pro = null; resetPro(); }
 	openImport(source?: BrainSource): ImportModal {
 		this.modal?.close();
 		this.modal = new ImportModal(this, source);

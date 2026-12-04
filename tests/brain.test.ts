@@ -19,6 +19,7 @@ describe('public sample', () => {
 });
 describe('archive limits and paths', () => {
 	it('rejects invalid and incomplete archives', () => {
+		expect(() => readArchive(new Uint8Array())).toThrow('Archive is empty.');
 		expect(() => readArchive(new Uint8Array([1, 2, 3]))).toThrow();
 		expect(() => readArchive(zipSync({}))).toThrow('needs thoughts.json');
 	});
@@ -103,6 +104,16 @@ describe('archive extras', () => {
 		const entries = [{ Id: 'x', ThoughtId: 'a', Name: 'Map.txt' }, { Id: 'y', ThoughtId: 'b', FileName: 'Guide.txt' }];
 		const source = readArchive(archive({ 'attachments.json': strToU8(JSON.stringify(entries)), 'a/Attachments/x/Map.txt': strToU8('map'), 'b/Attachments/y': strToU8('guide') }));
 		expect(planAttachments(source, makePlan(source)).files.map((f) => f.file)).toEqual(['Map.txt', 'Guide.txt']);
+	});
+	it('normalizes CRLF note bodies, falls back past whitespace-only candidates, and ignores prototype keys', () => {
+		const source = readArchive(archive({
+			'a/Notes.md': strToU8('   \r\n\t '),
+			'a/Notes/notes.html': strToU8('<body><p>Line 1</p>\r\n<p>Line 2</p></body>'),
+		}));
+		const plan = makePlan(source);
+		expect(plan.notes[0]!.body).toBe('<p>Line 1</p>\n<p>Line 2</p>');
+		const protoSource = readJson(JSON.stringify([{ Id: 'toString', Name: 'Proto' }]), '[]');
+		expect(makePlan(protoSource).notes[0]!.body).toBe('');
 	});
 	it('places Canvas file nodes and deduplicates mutual jumps', () => {
 		const plan = makePlan(readJson(JSON.stringify(t), JSON.stringify([{ ThoughtIdA: 'a', ThoughtIdB: 'b', Relation: 1 }, { ThoughtIdA: 'a', ThoughtIdB: 'b', Relation: 3 }, { ThoughtIdA: 'b', ThoughtIdB: 'a', Relation: 3 }])));

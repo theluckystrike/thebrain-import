@@ -24,7 +24,7 @@ export class ImportModal extends Modal {
 	onOpen(): void { this.closed = false; this.setTitle(UI.importTitle); this.stopPro = onProChange(() => { if (!this.busy) this.draw(); }); this.draw(); }
 	onClose(): void { this.closed = true; this.stopPro?.(); this.stopPro = null; this.contentEl.empty(); this.source = undefined; }
 	async selectFiles(files: File[]): Promise<void> {
-		if (this.busy) return;
+		if (this.busy || files.length === 0) return;
 		this.busy = true;
 		this.error = '';
 		this.report = null;
@@ -107,6 +107,9 @@ export class ImportModal extends Modal {
 			await this.plugin.saveSettings();
 			new Notice(`Imported ${this.report.notes} notes into ${this.report.folder}.`);
 		} catch (error) { this.error = error instanceof Error ? error.message : String(error); new Notice(this.error); }
-		finally { this.busy = false; this.draw(); }
+		finally {
+			this.busy = false;
+			if (!this.closed) this.draw();
+		}
 	}
 }

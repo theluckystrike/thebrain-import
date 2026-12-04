@@ -32,11 +32,16 @@ const indexes = new WeakMap<BrainPlan, Map<string, BrainNote>>();
 export function noteMarkdown(plan: BrainPlan, id: string, folder: string, body: boolean, attachments: string[]): string {
 	let byId = indexes.get(plan);
 	if (!byId) indexes.set(plan, byId = new Map(plan.notes.map((note) => [note.id, note])));
-	const note = byId.get(id)!;
-	const names = { get: (id: string) => byId.get(id)?.file.slice(0, -3) };
-	const section = (title: string, ids: string[]) => `## ${title}\n\n${ids.map((id) => `- [[${folder}/${names.get(id)}|${names.get(id)}]]`).join('\n')}${ids.length ? '\n' : ''}\n`;
-	let result = `---\n${stringifyYaml(note.frontmatter)}---\n\n# ${note.name.replace(/[\r\n]/g, ' ')}\n\n`;
-	if (body && note.body) result += `## Notes\n\n${note.body.replace(/^(?:[ \t]*\r?\n)+/, '').trimEnd()}\n\n`;
+	const note = byId.get(id);
+	if (!note) throw new Error(`Unknown thought ID: ${id}`);
+	const names = { get: (targetId: string) => byId.get(targetId)?.file.slice(0, -3) };
+	const section = (title: string, ids: string[]) => {
+		const valid = ids.filter((targetId) => byId.has(targetId));
+		return `## ${title}\n\n${valid.map((targetId) => `- [[${folder}/${names.get(targetId)}|${names.get(targetId)}]]`).join('\n')}${valid.length ? '\n' : ''}\n`;
+	};
+	const heading = note.name.replace(/[\r\n]+/g, ' ').trim() || 'Untitled';
+	let result = `---\n${stringifyYaml(note.frontmatter)}---\n\n# ${heading}\n\n`;
+	if (body && note.body) result += `## Notes\n\n${note.body.replace(/\r\n?/g, '\n').replace(/^(?:[ \t]*\n)+/, '').trimEnd()}\n\n`;
 	if (note.links.length) result += `## Links\n\n${note.links.map((link) => `- [${linkText(link.name)}](${linkUrl(link.url)})`).join('\n')}\n\n`;
 	result += section('Parents', note.parents) + section('Children', note.children) + section('Jumps', note.jumps);
 	if (attachments.length) result += `## Attachments\n\n${attachments.map((file) => `- [[${folder}/Attachments/${file}|${file}]]`).join('\n')}\n`;
