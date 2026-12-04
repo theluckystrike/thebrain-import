@@ -28,7 +28,23 @@ export class TheBrainImportSettingTab extends PluginSettingTab {
 
 	productSettingDefinitions(): SettingDefinitionItem[] {
 		return [
-			{ name: 'Pro catalog value', visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch', render: (setting: Setting) => { setting.settingEl.empty(); renderProValueCard(setting.settingEl, { pluginId: 'thebrain-import', surface: 'settings', detail: PRO_UI.proSummary }); } },
+			{
+				name: 'Pro catalog value',
+				visible: () => !this.plugin.pro || proNoticeKind(this.plugin.pro) === 'pitch',
+				render: (setting: Setting) => {
+					setting.settingEl.empty();
+					renderProValueCard(setting.settingEl, {
+						pluginId: 'thebrain-import',
+						surface: 'settings',
+						detail: PRO_UI.proSummary,
+						proFeatures: [
+							'Import full note bodies from each thought in your archive',
+							'Copy attached files into your vault alongside linked notes',
+							'Generate an Obsidian Canvas layout from your TheBrain graph',
+						],
+					});
+				},
+			},
 			{ name: 'Include tag thoughts as notes', desc: 'Kind 4 thoughts supply tags. Turn this on to create their notes too.', control: { type: 'toggle', key: 'includeTagThoughts', defaultValue: false } },
 			...(this.plugin.pro ? sponsorsSettingItems(this.plugin.pro, PRO_UI) : []),
 		];
